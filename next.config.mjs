@@ -44,7 +44,8 @@ const nextConfig = {
               "frame-src https://payments.cashfree.com https://sandbox.cashfree.com https://*.cashfree.com",
               "frame-ancestors 'none'",
               "base-uri 'self'",
-              "form-action 'self'",
+              // Cashfree's checkout posts a form from our page to api.cashfree.com to open its window.
+              "form-action 'self' https://api.cashfree.com https://sandbox.cashfree.com https://*.cashfree.com",
             ].join('; '),
           },
         ],
