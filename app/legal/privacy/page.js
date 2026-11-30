@@ -25,7 +25,7 @@ export default function PrivacyPage() {
   const legal = legalDetails();
 
   return (
-    <LegalPage title="Privacy policy" updated="20 November 2026">
+    <LegalPage title="Privacy policy" updated="30 November 2026">
       <LegalSection title="Who we are">
         <p>
           {SITE.name} (&ldquo;we&rdquo;) is a service for shop owners (&ldquo;merchants&rdquo;): the {SITE.name} Android
@@ -80,7 +80,7 @@ export default function PrivacyPage() {
           <li>
             <strong>Service logs:</strong> our servers record each request (time, the address it came from, and any
             error) to keep the service secure and fix problems. They are kept for 30 days. The app contains no crash
-            reporting, analytics or advertising SDK.
+            reporting or analytics SDK; it shows ads through Google AdMob (see below).
           </li>
         </List>
       </LegalSection>
@@ -107,7 +107,10 @@ export default function PrivacyPage() {
           <li>To bill your plan and answer questions about a payment.</li>
           <li>To email you about your account, such as a receipt for a request you make.</li>
         </List>
-        <p>We do not sell personal data and do not use it for advertising.</p>
+        <p>
+          We do not sell personal data and do not use your account, store, customer, bill book or khata data for
+          advertising.
+        </p>
       </LegalSection>
 
       <LegalSection title="Who processes it for us">
@@ -126,6 +129,12 @@ export default function PrivacyPage() {
           <li>
             <strong>Google (Firebase Cloud Messaging)</strong> and <strong>Expo</strong> deliver push notifications to
             your phone, so they receive its push token and the notification text.
+          </li>
+          <li>
+            <strong>Google AdMob</strong> shows a small ad at the bottom of the bill book and khata screens in the app.
+            Google receives your device&rsquo;s advertising ID, IP address and basic device and app information to choose
+            and measure ads, under Google&rsquo;s own privacy policy. You can reset or delete the advertising ID, or opt
+            out of personalised ads, in your phone&rsquo;s settings (Android: Settings → Google → Ads).
           </li>
           <li>
             <strong>Meta</strong> (Instagram), only if you connect an Instagram account: we read your posts and comments
@@ -163,8 +172,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>The app</strong> keeps your sign-in tokens in the device&rsquo;s secure, encrypted storage, a random
-            install identifier, and the offline copy of your bill book, khata and staff register. It does not use the
-            device&rsquo;s advertising ID and contains no advertising or analytics SDK.
+            install identifier, and the offline copy of your bill book, khata and staff register. Its ads come from Google
+            AdMob, which uses the device&rsquo;s advertising ID (see above). It contains no analytics SDK.
           </li>
         </List>
       </LegalSection>
