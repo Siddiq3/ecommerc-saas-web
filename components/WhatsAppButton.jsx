@@ -1,7 +1,7 @@
 export function WhatsAppButton() {
   return (
     <a
-      href="https://wa.me/919705116606"
+      href="https://wa.me/919581525613"
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Contact us on WhatsApp"
