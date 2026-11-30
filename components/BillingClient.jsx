@@ -215,7 +215,11 @@ export function BillingClient({ deepLink }) {
     if (!window.confirm('Cancel your subscription? Your store stays live until the end of the period you have paid for.')) return;
     setBusy(true);
     try {
-      const response = await fetch('/api/billing/cancel', { method: 'POST' });
+      const response = await fetch('/api/billing/cancel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      });
       const payload = await response.json();
       if (payload.success) setStatus(payload.data.status);
       else setError(payload.error);
@@ -382,6 +386,24 @@ export function BillingClient({ deepLink }) {
             Secure payment by Cashfree. {TRIAL_DAYS}-day trial applies before your first charge.
           </p>
         </div>
+
+        {(() => {
+          // Unused paid time on the current plan is not lost: it becomes extra days of the plan bought now.
+          const change = status?.planChange;
+          const endsAt = change?.options?.[selected]?.[cycle];
+          if (!change || !endsAt || change.unusedPaise <= 0) return null;
+          return (
+            <p className="mt-4 rounded-lg border border-line bg-canvas p-4 text-sm leading-relaxed text-ink-600">
+              The unused time on your {currentPlan?.name ?? 'current'} plan is worth {formatMoney(change.unusedPaise)}.
+              It is added as extra days, so {BILLING_PLANS.find((p) => p.planId === selected)?.name ?? 'the new plan'} runs
+              until{' '}
+              <strong className="text-ink-900">
+                {new Date(endsAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
+              </strong>
+              .
+            </p>
+          );
+        })()}
 
         <p className="mt-8 text-sm text-ink-500">
           Finished here?{' '}
