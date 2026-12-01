@@ -78,6 +78,16 @@ export default function PrivacyPage() {
             (Google on Android) turns your speech into text; we receive only the text, never the audio.
           </li>
           <li>
+            <strong>Camera for scanning and receipts:</strong> when you scan item barcodes or QR codes to make a bill,
+            the camera image is read on your phone to find the code and is not stored or sent to us. A receipt photo you
+            attach to an expense is kept only on your phone.
+          </li>
+          <li>
+            <strong>Contacts:</strong> only when you tap &ldquo;Add from contacts&rdquo; in the khata, the app opens
+            your contacts so you can pick one person. Only that person&rsquo;s name and phone number are saved, as your
+            khata customer or supplier. We never read or upload your whole contact list.
+          </li>
+          <li>
             <strong>Service logs:</strong> our servers record each request (time, the address it came from, and any
             error) to keep the service secure and fix problems. They are kept for 30 days. The app contains no crash
             reporting or analytics SDK; it shows ads through Google AdMob (see below).
