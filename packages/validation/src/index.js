@@ -10,3 +10,4 @@ export * from './account.js';
 export * from './domains.js';
 export * from './book.js';
 export * from './admin.js';
+export * from './partners.js';

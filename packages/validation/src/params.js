@@ -42,6 +42,7 @@ export const PARAM_SCHEMAS = Object.freeze({
   sessionId: objectId,
   memberId: objectId,
   ownerId: objectId,
+  partnerId: objectId,
   domainId: objectId,
   notificationId,
   slug: storeSlug,

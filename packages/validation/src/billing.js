@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { BILLING_CYCLES } from '@storeflick/shared';
+import { referralCode } from './partners.js';
 
 /**
  * Billing schemas, shared by the API and the website so the browser rejects exactly what
@@ -21,6 +22,8 @@ export const planSelectionSchema = z
   .object({
     planId: paidPlanIdSchema,
     cycle: z.enum(BILLING_CYCLES).default('monthly'),
+    /** A partner's code, from their link or typed in. Only counts on the store's first payment. */
+    referralCode: referralCode.optional(),
   })
   .strict();
 
