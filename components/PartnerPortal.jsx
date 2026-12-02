@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { formatMoney } from '@storeflick/shared';
-import { partnerSignupSchema, partnerLoginSchema, partnerClaimSchema, upiId as upiIdSchema } from '@storeflick/validation';
+import { partnerSignupSchema, partnerLoginSchema, upiId as upiIdSchema } from '@storeflick/validation';
+import { PartnerShops, dueToday } from './partners/PartnerShops.jsx';
+import { PartnerKit } from './partners/PartnerKit.jsx';
+import { PartnerHelp } from './partners/PartnerHelp.jsx';
 
 /**
  * The partner programme page: apply / sign in, then the partner's dashboard with their
@@ -267,51 +270,9 @@ function ShareLink({ code }) {
       </div>
       <p className="mt-4 text-sm leading-relaxed text-ink-500">
         Shops can start with the free bill book. You earn when a shop pays for its online store for the first time,
-        using your link or your code, or if you added the shop below before it paid.
+        using your link or your code, or if you added the shop in My shops before it paid.
       </p>
     </div>
-  );
-}
-
-function AddShop({ onAdded }) {
-  const [values, setValues] = useState({ shopName: '', shopPhone: '' });
-  const [errors, setErrors] = useState({});
-  const [message, setMessage] = useState(null);
-  const [busy, setBusy] = useState(false);
-
-  async function submit(event) {
-    event.preventDefault();
-    setMessage(null);
-    const result = partnerClaimSchema.safeParse(values);
-    if (!result.success) {
-      setErrors(firstErrors(result.error.issues));
-      return;
-    }
-    setErrors({});
-    setBusy(true);
-    try {
-      await api('/api/partners/me/claims', { method: 'POST', body: JSON.stringify(result.data) });
-      setValues({ shopName: '', shopPhone: '' });
-      setMessage({ tone: 'ok', text: 'Shop added. It is yours if it subscribes within 120 days.' });
-      onAdded();
-    } catch (error) {
-      setMessage({ tone: 'error', text: error.message });
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <form onSubmit={submit} noValidate className="card space-y-4 p-6">
-      <div>
-        <p className="font-semibold text-ink-900">Add a shop you visited</p>
-        <p className="mt-1 text-sm text-ink-500">Use the mobile number the owner signs up to StoreFlick with. The first partner to add a shop gets it.</p>
-      </div>
-      {message && <Alert tone={message.tone}>{message.text}</Alert>}
-      <Field id="shopName" label="Shop name" value={values.shopName} onChange={(e) => setValues((v) => ({ ...v, shopName: e.target.value }))} error={errors.shopName} />
-      <Field id="shopPhone" label="Owner's mobile number" type="tel" inputMode="numeric" value={values.shopPhone} onChange={(e) => setValues((v) => ({ ...v, shopPhone: e.target.value }))} error={errors.shopPhone} />
-      <button type="submit" disabled={busy} className="btn-primary">{busy ? 'Adding…' : 'Add shop'}</button>
-    </form>
   );
 }
 
@@ -352,8 +313,13 @@ const COMMISSION_LABEL = {
   reversed: ['Refunded', 'bg-slate-100 text-slate-600'],
 };
 
+
+const TABS = [['home', 'Home'], ['shops', 'My shops'], ['kit', 'Marketing kit'], ['help', 'Help']];
+
 function Dashboard({ data, reload, onSignOut }) {
   const { partner, totals, claims, commissions } = data;
+  const [tab, setTab] = useState('home');
+  const callToday = dueToday(claims).length;
 
   if (partner.status !== 'approved') {
     return (
@@ -380,78 +346,92 @@ function Dashboard({ data, reload, onSignOut }) {
         <button type="button" onClick={onSignOut} className="btn-ghost">Sign out</button>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        {[
-          ['Shops converted', totals.shopsConverted],
-          ['To be paid', formatMoney(totals.pendingPaise)],
-          ['Paid to you', formatMoney(totals.paidPaise)],
-        ].map(([label, value]) => (
-          <div key={label} className="card p-5">
-            <p className="text-sm text-ink-500">{label}</p>
-            <p className="mt-1 text-2xl font-bold text-ink-900">{value}</p>
-          </div>
+      <nav className="-mx-1 flex gap-1 overflow-x-auto border-b border-line" aria-label="Partner dashboard">
+        {TABS.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setTab(key)}
+            aria-current={tab === key ? 'page' : undefined}
+            className={`whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium ${tab === key ? 'border-accent-600 text-ink-900' : 'border-transparent text-ink-500'}`}
+          >
+            {label}
+            {key === 'shops' && callToday > 0 && (
+              <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 text-xs text-amber-800">{callToday}</span>
+            )}
+          </button>
         ))}
-      </div>
+      </nav>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <ShareLink code={partner.code} />
-        <AddShop onAdded={reload} />
-      </div>
+      {tab === 'shops' && <PartnerShops claims={claims} code={partner.code} reload={reload} />}
+      {tab === 'kit' && <PartnerKit code={partner.code} />}
+      {tab === 'help' && <PartnerHelp name={partner.name} commissionPercent={partner.commissionPercent} />}
 
-      {!partner.upiId && (
-        <Alert>Add your UPI id below so we can pay your commission.</Alert>
+      {tab === 'home' && (
+        <>
+          <div className="grid gap-4 sm:grid-cols-4">
+            {[
+              ['Shops added', claims.length],
+              ['Shops converted', totals.shopsConverted],
+              ['To be paid', formatMoney(totals.pendingPaise)],
+              ['Paid to you', formatMoney(totals.paidPaise)],
+            ].map(([label, value]) => (
+              <div key={label} className="card p-5">
+                <p className="text-sm text-ink-500">{label}</p>
+                <p className="mt-1 text-2xl font-bold text-ink-900">{value}</p>
+              </div>
+            ))}
+          </div>
+
+          {callToday > 0 && (
+            <button type="button" onClick={() => setTab('shops')} className="w-full rounded-lg border border-amber-200 bg-amber-50 p-4 text-left text-sm text-amber-800">
+              📞 You have {callToday} shop{callToday === 1 ? '' : 's'} to call back today. Open My shops →
+            </button>
+          )}
+
+          {!partner.upiId && <Alert>Add your UPI id below so we can pay your commission.</Alert>}
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <ShareLink code={partner.code} />
+            <div className="card p-6">
+              <p className="font-semibold text-ink-900">Get started</p>
+              <ul className="mt-3 space-y-3 text-sm text-ink-600">
+                <li>📣 <button type="button" className="font-medium text-accent-700 hover:underline" onClick={() => setTab('kit')}>Marketing kit</button>: status images and ready messages with your code.</li>
+                <li>🏪 <button type="button" className="font-medium text-accent-700 hover:underline" onClick={() => setTab('shops')}>My shops</button>: add every shop you talk to and track follow-ups.</li>
+                <li>💬 <button type="button" className="font-medium text-accent-700 hover:underline" onClick={() => setTab('help')}>Help</button>: what to say, prices and answers to common questions.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="card overflow-x-auto p-6">
+            <p className="font-semibold text-ink-900">Earnings</p>
+            {commissions.length === 0 ? (
+              <p className="mt-2 text-sm text-ink-500">No paid shops yet. Share your link to get started.</p>
+            ) : (
+              <table className="mt-4 w-full text-left text-sm">
+                <thead className="text-ink-500">
+                  <tr><th className="py-2 pr-4 font-medium">Shop</th><th className="py-2 pr-4 font-medium">Paid</th><th className="py-2 pr-4 font-medium">You earn</th><th className="py-2 pr-4 font-medium">Status</th><th className="py-2 font-medium">Date</th></tr>
+                </thead>
+                <tbody>
+                  {commissions.map((c) => (
+                    <tr key={c.businessId} className="border-t border-line">
+                      <td className="py-2 pr-4 text-ink-900">{c.storeName ?? 'Shop'}</td>
+                      <td className="py-2 pr-4">{formatMoney(c.amountPaise)}</td>
+                      <td className="py-2 pr-4 font-semibold">{formatMoney(c.commissionPaise)}</td>
+                      <td className="py-2 pr-4">
+                        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${COMMISSION_LABEL[c.status]?.[1]}`}>{COMMISSION_LABEL[c.status]?.[0]}</span>
+                      </td>
+                      <td className="py-2">{short(c.paidAt ?? c.createdAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+
+          <PayoutDetails partner={partner} onSaved={reload} />
+        </>
       )}
-
-      <div className="card overflow-x-auto p-6">
-        <p className="font-semibold text-ink-900">Earnings</p>
-        {commissions.length === 0 ? (
-          <p className="mt-2 text-sm text-ink-500">No paid shops yet. Share your link to get started.</p>
-        ) : (
-          <table className="mt-4 w-full text-left text-sm">
-            <thead className="text-ink-500">
-              <tr><th className="py-2 pr-4 font-medium">Shop</th><th className="py-2 pr-4 font-medium">Paid</th><th className="py-2 pr-4 font-medium">You earn</th><th className="py-2 pr-4 font-medium">Status</th><th className="py-2 font-medium">Date</th></tr>
-            </thead>
-            <tbody>
-              {commissions.map((c) => (
-                <tr key={c.businessId} className="border-t border-line">
-                  <td className="py-2 pr-4 text-ink-900">{c.storeName ?? 'Shop'}</td>
-                  <td className="py-2 pr-4">{formatMoney(c.amountPaise)}</td>
-                  <td className="py-2 pr-4 font-semibold">{formatMoney(c.commissionPaise)}</td>
-                  <td className="py-2 pr-4">
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${COMMISSION_LABEL[c.status]?.[1]}`}>{COMMISSION_LABEL[c.status]?.[0]}</span>
-                  </td>
-                  <td className="py-2">{short(c.paidAt ?? c.createdAt)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
-
-      <div className="card overflow-x-auto p-6">
-        <p className="font-semibold text-ink-900">Shops you added</p>
-        {claims.length === 0 ? (
-          <p className="mt-2 text-sm text-ink-500">None yet.</p>
-        ) : (
-          <table className="mt-4 w-full text-left text-sm">
-            <thead className="text-ink-500">
-              <tr><th className="py-2 pr-4 font-medium">Shop</th><th className="py-2 pr-4 font-medium">Mobile</th><th className="py-2 pr-4 font-medium">Status</th><th className="py-2 font-medium">Yours until</th></tr>
-            </thead>
-            <tbody>
-              {claims.map((c) => (
-                <tr key={c.shopPhone} className="border-t border-line">
-                  <td className="py-2 pr-4 text-ink-900">{c.shopName}</td>
-                  <td className="py-2 pr-4">{c.shopPhone}</td>
-                  <td className="py-2 pr-4">{c.status === 'converted' ? 'Subscribed ✓' : 'Waiting to subscribe'}</td>
-                  <td className="py-2">{c.status === 'converted' ? '—' : short(c.expiresAt)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
-
-      <PayoutDetails partner={partner} onSaved={reload} />
     </div>
   );
 }

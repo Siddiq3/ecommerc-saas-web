@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { cursor, objectId, pageSlug, productParam, sku, storeSlug } from './primitives.js';
+import { cursor, mobile, objectId, pageSlug, productParam, sku, storeSlug } from './primitives.js';
 import { PLAN_ORDER } from '@storeflick/shared';
 import { policyType } from './settings.js';
 import { bookShareToken } from './book.js';
@@ -43,6 +43,8 @@ export const PARAM_SCHEMAS = Object.freeze({
   memberId: objectId,
   ownerId: objectId,
   partnerId: objectId,
+  /** A shop a partner added, keyed by the owner's mobile number. */
+  shopPhone: mobile,
   domainId: objectId,
   notificationId,
   slug: storeSlug,

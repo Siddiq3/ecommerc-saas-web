@@ -20,6 +20,13 @@ export const PARTNER_PROMOTION_METHODS = [
   'visit_shops', 'social_status', 'social_posts', 'phone_calls', 'friends_family', 'other',
 ];
 
+/** Where a partner is with a shop they added; their own follow-up list. */
+export const CLAIM_STAGES = ['new', 'interested', 'call_back', 'not_interested'];
+
+const claimNote = z.string().trim().max(300, 'Keep the note under 300 characters');
+/** A day to call the shop back, YYYY-MM-DD. */
+const callBackOn = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose a date');
+
 export const PARTNER_STATUSES = ['pending', 'approved', 'rejected', 'suspended'];
 export const COMMISSION_STATUSES = ['pending', 'paid', 'reversed'];
 
@@ -85,8 +92,20 @@ export const partnerClaimSchema = z
   .object({
     shopPhone: mobile,
     shopName: z.string().trim().min(2, 'Enter the shop name').max(80, 'Shop name is too long'),
+    stage: z.enum(CLAIM_STAGES).optional(),
+    note: claimNote.optional(),
   })
   .strict();
+
+/** The partner updating their follow-up on a shop they added. */
+export const partnerClaimUpdateSchema = z
+  .object({
+    stage: z.enum(CLAIM_STAGES).optional(),
+    note: claimNote.nullable().optional(),
+    callBackOn: callBackOn.nullable().optional(),
+  })
+  .strict()
+  .refine((v) => Object.keys(v).length > 0, 'Nothing to update');
 
 /* ───────────── Admin ───────────── */
 
