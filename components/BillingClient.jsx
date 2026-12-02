@@ -10,6 +10,7 @@ import { Logo } from './Logo.jsx';
 import { handoffCode, confirmCheckoutSchema, planSelectionSchema } from '@storeflick/validation';
 import { openCheckout } from '../lib/cashfree.js';
 import { PlanFeatureList } from './PlanFeatureList.jsx';
+import { readRef, normaliseRef } from '../lib/referral.js';
 
 const Spinner = ({ label }) => (
   <div className="flex flex-col items-center gap-4 py-24" role="status">
@@ -55,12 +56,19 @@ export function BillingClient({ deepLink }) {
   const [selected, setSelected] = useState('growth');
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  // Partner referral code: prefilled from a ?ref= link this browser saw, or typed in.
+  const [refCode, setRefCode] = useState('');
+  const [showRef, setShowRef] = useState(false);
+  const [refCheck, setRefCheck] = useState(null);
   const exchanged = useRef(false);
 
   /* ── Code exchange, once per page load ── */
   useEffect(() => {
     if (exchanged.current) return;
     exchanged.current = true;
+
+    const savedRef = readRef();
+    if (savedRef) setRefCode(savedRef);
 
     const params = new URLSearchParams(window.location.search);
     const requestedPlan = params.get('plan');
@@ -115,6 +123,25 @@ export function BillingClient({ deepLink }) {
   }, []);
 
   /* ── Checkout ── */
+  /** Tells the owner whose code it is (or that it is wrong) before they pay. */
+  const checkRef = async () => {
+    const code = normaliseRef(refCode);
+    if (!code) return setRefCheck(null);
+    try {
+      const res = await fetch(`/api/partners/codes/${encodeURIComponent(code)}`);
+      const payload = await res.json();
+      setRefCheck(payload.success ? payload.data : null);
+    } catch {
+      setRefCheck(null);
+    }
+  };
+
+  useEffect(() => {
+    if (refCode && !refCheck) checkRef();
+    // Only for a code prefilled from a saved link; typed codes are checked on blur.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status]);
+
   const startCheckout = async () => {
     setBusy(true);
     setError(null);
@@ -122,7 +149,8 @@ export function BillingClient({ deepLink }) {
     try {
       // Validated in the browser with the same schema the route and the API apply, so a
       // corrupted selection never becomes a request at all.
-      const selection = planSelectionSchema.safeParse({ planId: selected, cycle });
+      const code = normaliseRef(refCode);
+      const selection = planSelectionSchema.safeParse({ planId: selected, cycle, ...(code ? { referralCode: code } : {}) });
       if (!selection.success) {
         setError({ code: 'VALIDATION_ERROR', message: selection.error.issues[0].message });
         setBusy(false);
@@ -377,6 +405,40 @@ export function BillingClient({ deepLink }) {
             );
           })}
         </div>
+
+        {status?.plan_status !== 'subscribed' && status?.plan_status !== 'cancelled' && (
+          <div className="mt-8">
+            {showRef || refCode ? (
+              <div className="max-w-xs">
+                <label htmlFor="ref-code" className="mb-1.5 block text-sm font-medium text-ink-800">
+                  Partner code <span className="font-normal text-ink-500">(optional)</span>
+                </label>
+                <input
+                  id="ref-code"
+                  type="text"
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                  maxLength={12}
+                  className="field uppercase"
+                  value={refCode}
+                  onChange={(event) => { setRefCode(event.target.value.replace(/[^A-Za-z0-9]/g, '')); setRefCheck(null); }}
+                  onBlur={checkRef}
+                />
+                {refCheck?.valid ? (
+                  <p className="mt-1.5 text-xs text-green-700">Partner: {refCheck.partnerName} ✓</p>
+                ) : refCheck && !refCheck.valid ? (
+                  <p className="mt-1.5 text-xs text-danger">This code was not found. Check it, or leave it empty.</p>
+                ) : (
+                  <p className="mt-1.5 text-xs text-ink-500">The StoreFlick partner who helped you set up.</p>
+                )}
+              </div>
+            ) : (
+              <button type="button" onClick={() => setShowRef(true)} className="text-sm font-medium text-accent-700 hover:underline">
+                Have a partner code?
+              </button>
+            )}
+          </div>
+        )}
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
           <button type="button" onClick={startCheckout} disabled={busy} className="btn-primary px-8 py-3.5 text-base">

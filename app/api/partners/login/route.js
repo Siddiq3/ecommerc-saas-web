@@ -1,0 +1,15 @@
+import { partnerLoginSchema } from '@storeflick/validation';
+import { callBackend, toRouteError, clientIpFromRequest } from '../../../../lib/backend.js';
+import { readJson } from '../../../../lib/validate.js';
+import { savePartnerSession } from '../../../../lib/partner.js';
+
+export async function POST(request) {
+  try {
+    const input = await readJson(request, partnerLoginSchema);
+    const data = await callBackend('/partners/login', { method: 'POST', body: input, clientIp: clientIpFromRequest(request) });
+    await savePartnerSession(data.session);
+    return Response.json({ success: true, data: { partner: data.partner } });
+  } catch (error) {
+    return toRouteError(error);
+  }
+}

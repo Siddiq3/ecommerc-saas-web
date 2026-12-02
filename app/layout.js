@@ -2,6 +2,7 @@ import { Plus_Jakarta_Sans, Urbanist } from 'next/font/google';
 import './globals.css';
 import { SITE, siteUrl, clientSiteConfig } from '../lib/site.js';
 import { SiteConfigProvider } from '../components/SiteConfig.jsx';
+import { RefCapture } from '../components/RefCapture.jsx';
 
 /** Urbanist carries headlines (the same face as the StoreFlick app); Plus Jakarta Sans carries body copy. */
 const display = Urbanist({
@@ -52,6 +53,7 @@ export default function RootLayout({ children }) {
         >
           Skip to content
         </a>
+        <RefCapture />
         <SiteConfigProvider value={clientSiteConfig()}>{children}</SiteConfigProvider>
       </body>
     </html>
