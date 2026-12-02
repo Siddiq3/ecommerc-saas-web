@@ -18,6 +18,13 @@ const api = async (url, init) => {
 
 const short = (iso) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '—');
 
+const LABELS = {
+  student: 'Student', homemaker: 'Homemaker', job_seeker: 'Job seeker', working: 'Working', business_owner: 'Business owner', other: 'Other',
+  under_5: '<5 h/wk', '5_to_10': '5–10 h/wk', '10_to_20': '10–20 h/wk', over_20: '20+ h/wk',
+  yes: 'Yes', maybe: 'Maybe', no: 'No',
+};
+const label = (v) => (v ? LABELS[v] ?? v : '—');
+
 const PARTNER_TABS = [['pending', 'Applications'], ['approved', 'Approved'], ['suspended', 'Suspended'], ['rejected', 'Rejected']];
 const COMMISSION_TABS = [['pending', 'To pay'], ['paid', 'Paid'], ['reversed', 'Reversed']];
 
@@ -84,7 +91,9 @@ function Partners({ onAuthLost }) {
             <thead className="text-ink-500">
               <tr>
                 <th className="py-2 pr-4 font-medium">Name</th><th className="py-2 pr-4 font-medium">Phone</th>
-                <th className="py-2 pr-4 font-medium">City</th><th className="py-2 pr-4 font-medium">About</th>
+                <th className="py-2 pr-4 font-medium">City</th><th className="py-2 pr-4 font-medium">Profile</th>
+                <th className="py-2 pr-4 font-medium">Talking</th><th className="py-2 pr-4 font-medium">Marketing</th>
+                <th className="py-2 pr-4 font-medium">About</th>
                 <th className="py-2 pr-4 font-medium">Code</th><th className="py-2 pr-4 font-medium">%</th>
                 <th className="py-2 pr-4 font-medium">Applied</th><th className="py-2 font-medium" />
               </tr>
@@ -95,6 +104,9 @@ function Partners({ onAuthLost }) {
                   <td className="py-2 pr-4 text-ink-900">{p.name}<div className="text-xs text-ink-500">{p.email ?? ''}</div></td>
                   <td className="py-2 pr-4"><a className="text-accent-700" href={`tel:${p.phone}`}>{p.phone}</a></td>
                   <td className="py-2 pr-4">{p.city ?? '—'}</td>
+                  <td className="py-2 pr-4">{label(p.occupation)}<div className="text-xs text-ink-500">{label(p.hoursPerWeek)}{p.languages ? ` · ${p.languages}` : ''}</div></td>
+                  <td className="py-2 pr-4">{label(p.communicationInterest)}</td>
+                  <td className="py-2 pr-4">{label(p.marketingInterest)}</td>
                   <td className="max-w-xs py-2 pr-4 text-ink-600">{p.about ?? '—'}</td>
                   <td className="py-2 pr-4 font-mono">{p.code ?? '—'}</td>
                   <td className="py-2 pr-4">{p.commissionPercent}</td>

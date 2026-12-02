@@ -50,17 +50,47 @@ const Alert = ({ children, tone = 'error' }) => (
 
 /* ───────────── Apply / sign in ───────────── */
 
+const OCCUPATIONS = [
+  ['student', 'Student'], ['homemaker', 'Homemaker'], ['job_seeker', 'Looking for a job'],
+  ['working', 'Working (job)'], ['business_owner', 'Own a business'], ['other', 'Other'],
+];
+const HOURS = [['under_5', 'Under 5 hours'], ['5_to_10', '5–10 hours'], ['10_to_20', '10–20 hours'], ['over_20', 'More than 20 hours']];
+const INTEREST = [['yes', 'Yes'], ['maybe', 'Maybe'], ['no', 'No']];
+
+const Choice = ({ name, label, hint, options, value, onChange, error }) => (
+  <fieldset>
+    <legend className="mb-1.5 block text-sm font-medium text-ink-800">{label}</legend>
+    {hint && <p className="-mt-1 mb-2 text-xs text-ink-500">{hint}</p>}
+    <div className="flex flex-wrap gap-2">
+      {options.map(([key, text]) => (
+        <label
+          key={key}
+          className={`cursor-pointer rounded-full border px-3 py-1.5 text-sm ${value === key ? 'border-accent-600 bg-accent-50 text-accent-700' : 'border-line text-ink-700'}`}
+        >
+          <input type="radio" name={name} value={key} checked={value === key} onChange={() => onChange(key)} className="sr-only" />
+          {text}
+        </label>
+      ))}
+    </div>
+    {error && <p className="mt-1.5 text-sm text-danger">{error}</p>}
+  </fieldset>
+);
+
 function JoinForm({ onSignedIn }) {
   const [mode, setMode] = useState('signup');
-  const [values, setValues] = useState({ name: '', phone: '', password: '', city: '', email: '', upiId: '', about: '' });
+  const [values, setValues] = useState({
+    name: '', phone: '', password: '', city: '', email: '', upiId: '', about: '',
+    occupation: '', communicationInterest: '', marketingInterest: '', hoursPerWeek: '', languages: '',
+  });
   const [errors, setErrors] = useState({});
   const [failure, setFailure] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  const set = (field) => (event) => {
-    setValues((v) => ({ ...v, [field]: event.target.value }));
+  const setValue = (field, value) => {
+    setValues((v) => ({ ...v, [field]: value }));
     if (errors[field]) setErrors((e) => ({ ...e, [field]: undefined }));
   };
+  const set = (field) => (event) => setValue(field, event.target.value);
 
   async function submit(event) {
     event.preventDefault();
@@ -118,15 +148,36 @@ function JoinForm({ onSignedIn }) {
         {mode === 'signup' && (
           <>
             <Field id="city" label="City" autoComplete="address-level2" value={values.city} onChange={set('city')} error={errors.city} />
+            <Choice name="occupation" label="What do you do now?" options={OCCUPATIONS} value={values.occupation} onChange={(v) => setValue('occupation', v)} error={errors.occupation} />
+            <Choice
+              name="communicationInterest"
+              label="Are you comfortable talking to shop owners?"
+              hint="In person or on the phone, explaining StoreFlick."
+              options={INTEREST}
+              value={values.communicationInterest}
+              onChange={(v) => setValue('communicationInterest', v)}
+              error={errors.communicationInterest}
+            />
+            <Choice
+              name="marketingInterest"
+              label="Are you interested in marketing?"
+              hint="Sharing on WhatsApp and Instagram, visiting shops near you."
+              options={INTEREST}
+              value={values.marketingInterest}
+              onChange={(v) => setValue('marketingInterest', v)}
+              error={errors.marketingInterest}
+            />
+            <Choice name="hoursPerWeek" label="How much time can you give each week?" options={HOURS} value={values.hoursPerWeek} onChange={(v) => setValue('hoursPerWeek', v)} error={errors.hoursPerWeek} />
+            <Field id="languages" label="Languages you speak (optional)" placeholder="Telugu, Hindi, English" value={values.languages} onChange={set('languages')} error={errors.languages} />
             <Field id="upiId" label="UPI id (for payouts)" placeholder="name@okaxis" value={values.upiId} onChange={set('upiId')} error={errors.upiId} hint="Optional now; you can add it later." />
             <Field id="email" label="Email (optional)" type="email" autoComplete="email" value={values.email} onChange={set('email')} error={errors.email} />
             <div>
-              <label htmlFor="about" className="mb-1.5 block text-sm font-medium text-ink-800">About you (optional)</label>
+              <label htmlFor="about" className="mb-1.5 block text-sm font-medium text-ink-800">Anything else? (optional)</label>
               <textarea
                 id="about"
                 rows={3}
                 className="field"
-                placeholder="Student, homemaker, job seeker… and how you plan to reach shops"
+                placeholder="Any experience in sales, or how you plan to reach shops"
                 value={values.about}
                 onChange={set('about')}
               />

@@ -9,6 +9,12 @@ import { email, mobile, password } from './primitives.js';
  * commission on a referred shop's first website payment.
  */
 
+/** What the applicant does today; helps the admin decide and plan training. */
+export const PARTNER_OCCUPATIONS = ['student', 'homemaker', 'job_seeker', 'working', 'business_owner', 'other'];
+/** Yes / maybe / no answers on the application. */
+export const PARTNER_INTEREST = ['yes', 'maybe', 'no'];
+export const PARTNER_HOURS = ['under_5', '5_to_10', '10_to_20', 'over_20'];
+
 export const PARTNER_STATUSES = ['pending', 'approved', 'rejected', 'suspended'];
 export const COMMISSION_STATUSES = ['pending', 'paid', 'reversed'];
 
@@ -37,7 +43,14 @@ export const partnerSignupSchema = z
     email: email.optional(),
     city,
     upiId: upiId.optional(),
-    /** Who they are: student, homemaker, job seeker… shown to the admin when reviewing. */
+    occupation: z.enum(PARTNER_OCCUPATIONS, { errorMap: () => ({ message: 'Choose what you do now' }) }),
+    /** Comfortable talking to shop owners face to face or on the phone? */
+    communicationInterest: z.enum(PARTNER_INTEREST, { errorMap: () => ({ message: 'Choose an answer' }) }),
+    /** Interested in marketing: sharing on WhatsApp/Instagram, visiting shops? */
+    marketingInterest: z.enum(PARTNER_INTEREST, { errorMap: () => ({ message: 'Choose an answer' }) }),
+    hoursPerWeek: z.enum(PARTNER_HOURS, { errorMap: () => ({ message: 'Choose how much time you have' }) }),
+    languages: z.string().trim().max(100, 'Keep it short').optional(),
+    /** Anything else, shown to the admin when reviewing. */
     about: z.string().trim().max(500, 'Keep it under 500 characters').optional(),
   })
   .strict();
