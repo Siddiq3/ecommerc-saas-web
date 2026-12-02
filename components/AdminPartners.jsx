@@ -22,6 +22,8 @@ const LABELS = {
   student: 'Student', homemaker: 'Homemaker', job_seeker: 'Job seeker', working: 'Working', business_owner: 'Business owner', other: 'Other',
   under_5: '<5 h/wk', '5_to_10': '5–10 h/wk', '10_to_20': '10–20 h/wk', over_20: '20+ h/wk',
   yes: 'Yes', maybe: 'Maybe', no: 'No',
+  visit_shops: 'Visits shops', social_status: 'WhatsApp/Insta status', social_posts: 'Reels/posts',
+  phone_calls: 'Phone calls', friends_family: 'Friends & family',
 };
 const label = (v) => (v ? LABELS[v] ?? v : '—');
 
@@ -106,7 +108,12 @@ function Partners({ onAuthLost }) {
                   <td className="py-2 pr-4">{p.city ?? '—'}</td>
                   <td className="py-2 pr-4">{label(p.occupation)}<div className="text-xs text-ink-500">{label(p.hoursPerWeek)}{p.languages ? ` · ${p.languages}` : ''}</div></td>
                   <td className="py-2 pr-4">{label(p.communicationInterest)}</td>
-                  <td className="py-2 pr-4">{label(p.marketingInterest)}</td>
+                  <td className="py-2 pr-4">
+                    {label(p.marketingInterest)}
+                    {p.promotionMethods?.length > 0 && (
+                      <div className="text-xs text-ink-500">{p.promotionMethods.map(label).join(', ')}</div>
+                    )}
+                  </td>
                   <td className="max-w-xs py-2 pr-4 text-ink-600">{p.about ?? '—'}</td>
                   <td className="py-2 pr-4 font-mono">{p.code ?? '—'}</td>
                   <td className="py-2 pr-4">{p.commissionPercent}</td>

@@ -56,6 +56,42 @@ const OCCUPATIONS = [
 ];
 const HOURS = [['under_5', 'Under 5 hours'], ['5_to_10', '5–10 hours'], ['10_to_20', '10–20 hours'], ['over_20', 'More than 20 hours']];
 const INTEREST = [['yes', 'Yes'], ['maybe', 'Maybe'], ['no', 'No']];
+const PROMOTION = [
+  ['visit_shops', 'Visit shops near me'],
+  ['social_status', 'Post on WhatsApp / Instagram status'],
+  ['social_posts', 'Make Instagram reels or posts'],
+  ['phone_calls', 'Call local shop owners'],
+  ['friends_family', 'Tell friends, family and people I know'],
+  ['other', 'Other way'],
+];
+
+/** Pick one or more. */
+const MultiChoice = ({ label, hint, options, value, onChange, error }) => (
+  <fieldset>
+    <legend className="mb-1.5 block text-sm font-medium text-ink-800">{label}</legend>
+    {hint && <p className="-mt-1 mb-2 text-xs text-ink-500">{hint}</p>}
+    <div className="flex flex-wrap gap-2">
+      {options.map(([key, text]) => {
+        const on = value.includes(key);
+        return (
+          <label
+            key={key}
+            className={`cursor-pointer rounded-full border px-3 py-1.5 text-sm ${on ? 'border-accent-600 bg-accent-50 text-accent-700' : 'border-line text-ink-700'}`}
+          >
+            <input
+              type="checkbox"
+              checked={on}
+              onChange={() => onChange(on ? value.filter((k) => k !== key) : [...value, key])}
+              className="sr-only"
+            />
+            {on ? '✓ ' : ''}{text}
+          </label>
+        );
+      })}
+    </div>
+    {error && <p className="mt-1.5 text-sm text-danger">{error}</p>}
+  </fieldset>
+);
 
 const Choice = ({ name, label, hint, options, value, onChange, error }) => (
   <fieldset>
@@ -80,7 +116,7 @@ function JoinForm({ onSignedIn }) {
   const [mode, setMode] = useState('signup');
   const [values, setValues] = useState({
     name: '', phone: '', password: '', city: '', email: '', upiId: '', about: '',
-    occupation: '', communicationInterest: '', marketingInterest: '', hoursPerWeek: '', languages: '',
+    occupation: '', communicationInterest: '', marketingInterest: '', promotionMethods: [], hoursPerWeek: '', languages: '',
   });
   const [errors, setErrors] = useState({});
   const [failure, setFailure] = useState(null);
@@ -96,7 +132,7 @@ function JoinForm({ onSignedIn }) {
     event.preventDefault();
     setFailure(null);
     const input = mode === 'signup'
-      ? Object.fromEntries(Object.entries(values).filter(([, v]) => v.trim() !== ''))
+      ? Object.fromEntries(Object.entries(values).filter(([, v]) => (Array.isArray(v) ? true : v.trim() !== '')))
       : { phone: values.phone, password: values.password };
     const result = (mode === 'signup' ? partnerSignupSchema : partnerLoginSchema).safeParse(input);
     if (!result.success) {
@@ -166,6 +202,14 @@ function JoinForm({ onSignedIn }) {
               value={values.marketingInterest}
               onChange={(v) => setValue('marketingInterest', v)}
               error={errors.marketingInterest}
+            />
+            <MultiChoice
+              label="How will you promote StoreFlick?"
+              hint="Pick all that you can do."
+              options={PROMOTION}
+              value={values.promotionMethods}
+              onChange={(v) => setValue('promotionMethods', v)}
+              error={errors.promotionMethods}
             />
             <Choice name="hoursPerWeek" label="How much time can you give each week?" options={HOURS} value={values.hoursPerWeek} onChange={(v) => setValue('hoursPerWeek', v)} error={errors.hoursPerWeek} />
             <Field id="languages" label="Languages you speak (optional)" placeholder="Telugu, Hindi, English" value={values.languages} onChange={set('languages')} error={errors.languages} />

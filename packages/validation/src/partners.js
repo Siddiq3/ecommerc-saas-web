@@ -15,6 +15,11 @@ export const PARTNER_OCCUPATIONS = ['student', 'homemaker', 'job_seeker', 'worki
 export const PARTNER_INTEREST = ['yes', 'maybe', 'no'];
 export const PARTNER_HOURS = ['under_5', '5_to_10', '10_to_20', 'over_20'];
 
+/** The ways an applicant says they will promote StoreFlick. They pick one or more. */
+export const PARTNER_PROMOTION_METHODS = [
+  'visit_shops', 'social_status', 'social_posts', 'phone_calls', 'friends_family', 'other',
+];
+
 export const PARTNER_STATUSES = ['pending', 'approved', 'rejected', 'suspended'];
 export const COMMISSION_STATUSES = ['pending', 'paid', 'reversed'];
 
@@ -48,6 +53,11 @@ export const partnerSignupSchema = z
     communicationInterest: z.enum(PARTNER_INTEREST, { errorMap: () => ({ message: 'Choose an answer' }) }),
     /** Interested in marketing: sharing on WhatsApp/Instagram, visiting shops? */
     marketingInterest: z.enum(PARTNER_INTEREST, { errorMap: () => ({ message: 'Choose an answer' }) }),
+    promotionMethods: z
+      .array(z.enum(PARTNER_PROMOTION_METHODS), { errorMap: () => ({ message: 'Choose at least one way' }) })
+      .min(1, 'Choose at least one way')
+      .max(PARTNER_PROMOTION_METHODS.length)
+      .transform((list) => [...new Set(list)]),
     hoursPerWeek: z.enum(PARTNER_HOURS, { errorMap: () => ({ message: 'Choose how much time you have' }) }),
     languages: z.string().trim().max(100, 'Keep it short').optional(),
     /** Anything else, shown to the admin when reviewing. */
