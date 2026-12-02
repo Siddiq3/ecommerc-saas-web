@@ -58,7 +58,6 @@ export function BillingClient({ deepLink }) {
   const [busy, setBusy] = useState(false);
   // Partner referral code: prefilled from a ?ref= link this browser saw, or typed in.
   const [refCode, setRefCode] = useState('');
-  const [showRef, setShowRef] = useState(false);
   const [refCheck, setRefCheck] = useState(null);
   const exchanged = useRef(false);
 
@@ -408,8 +407,8 @@ export function BillingClient({ deepLink }) {
 
         {status?.plan_status !== 'subscribed' && status?.plan_status !== 'cancelled' && (
           <div className="mt-8">
-            {showRef || refCode ? (
-              <div className="max-w-xs">
+            {/* Always visible, so a shop a partner helped can see the code is there (or add it) before paying. */}
+            <div className="max-w-xs">
                 <label htmlFor="ref-code" className="mb-1.5 block text-sm font-medium text-ink-800">
                   Partner code <span className="font-normal text-ink-500">(optional)</span>
                 </label>
@@ -429,14 +428,9 @@ export function BillingClient({ deepLink }) {
                 ) : refCheck && !refCheck.valid ? (
                   <p className="mt-1.5 text-xs text-danger">This code was not found. Check it, or leave it empty.</p>
                 ) : (
-                  <p className="mt-1.5 text-xs text-ink-500">The StoreFlick partner who helped you set up.</p>
+                  <p className="mt-1.5 text-xs text-ink-500">If a StoreFlick partner helped you, enter their code. Otherwise leave it empty.</p>
                 )}
-              </div>
-            ) : (
-              <button type="button" onClick={() => setShowRef(true)} className="text-sm font-medium text-accent-700 hover:underline">
-                Have a partner code?
-              </button>
-            )}
+            </div>
           </div>
         )}
 
