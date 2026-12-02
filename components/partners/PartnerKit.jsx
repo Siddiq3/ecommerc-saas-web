@@ -14,7 +14,7 @@ const ORANGE = '#e2511e';
 const NAVY = '#14213d';
 
 const loadImage = (src) => new Promise((resolve) => {
-  const img = new Image();
+  const img = new window.Image();
   img.onload = () => resolve(img);
   img.onerror = () => resolve(null);
   img.src = src;
@@ -94,9 +94,9 @@ function Poster({ poster, code, link }) {
   };
 
   const share = async () => {
-    const file = new File([await blob()], filename, { type: 'image/png' });
-    if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file] }).catch(() => undefined);
+    const file = new window.File([await blob()], filename, { type: 'image/png' });
+    if (window.navigator.canShare?.({ files: [file] })) {
+      await window.navigator.share({ files: [file] }).catch(() => undefined);
     } else {
       await download();
     }
@@ -120,7 +120,7 @@ function Message({ message, lang, code, link }) {
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(text);
+      await window.navigator.clipboard.writeText(text);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {

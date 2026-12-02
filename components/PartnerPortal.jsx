@@ -249,7 +249,7 @@ function ShareLink({ code }) {
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(link);
+      await window.navigator.clipboard.writeText(link);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {

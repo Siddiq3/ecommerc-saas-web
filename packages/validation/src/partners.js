@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { email, mobile, password } from './primitives.js';
+import { email, mobile, password, upiId } from './primitives.js';
 
 /**
  * Partner (affiliate) programme schemas, shared by the API and the website.
@@ -36,13 +36,6 @@ export const referralCode = z
   .trim()
   .toUpperCase()
   .regex(/^[A-Z0-9]{4,12}$/, 'Enter a valid referral code');
-
-/** A UPI id such as name@okaxis. Where commission is paid. */
-export const upiId = z
-  .string({ invalid_type_error: 'UPI id must be text' })
-  .trim()
-  .max(100, 'UPI id is too long')
-  .regex(/^[A-Za-z0-9._-]{2,256}@[A-Za-z]{2,64}$/, 'Enter a valid UPI id, like name@okaxis');
 
 const personName = z.string().trim().min(2, 'Enter your name').max(80, 'Name is too long');
 const city = z.string().trim().min(2, 'Enter your city').max(60, 'City is too long');
