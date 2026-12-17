@@ -15,6 +15,7 @@
     "@storeflick/shared": "*",
     "@storeflick/validation": "*",
     "next": "^16.4.6",
+    "qrcode": "~1.5.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "zod": "^3.24.1"

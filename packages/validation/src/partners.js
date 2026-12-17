@@ -77,6 +77,8 @@ export const partnerProfileUpdateSchema = z
     email: email.nullable().optional(),
     city: city.optional(),
     upiId: upiId.nullable().optional(),
+    // Changing where commission is paid needs the password again, so a stolen session cannot redirect payouts.
+    currentPassword: z.string().min(1, 'Enter your password').max(128).optional(),
   })
   .strict();
 
