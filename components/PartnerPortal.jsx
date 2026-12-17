@@ -278,8 +278,11 @@ function ShareLink({ code }) {
 
 function PayoutDetails({ partner, onSaved }) {
   const [upi, setUpi] = useState(partner.upiId ?? '');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState(null);
   const [saved, setSaved] = useState(false);
+  // Changing where commission is paid asks for the password again.
+  const changing = upi.trim() !== (partner.upiId ?? '');
 
   async function save(event) {
     event.preventDefault();
@@ -288,9 +291,14 @@ function PayoutDetails({ partner, onSaved }) {
       setError(parsed.error.issues[0].message);
       return;
     }
+    if (changing && !password) {
+      setError('Enter your current password to change your payout UPI id');
+      return;
+    }
     setError(null);
     try {
-      await api('/api/partners/me', { method: 'PATCH', body: JSON.stringify({ upiId: parsed.data }) });
+      await api('/api/partners/me', { method: 'PATCH', body: JSON.stringify({ upiId: parsed.data, currentPassword: password || undefined }) });
+      setPassword('');
       setSaved(true);
       onSaved();
     } catch (e) {
@@ -302,6 +310,10 @@ function PayoutDetails({ partner, onSaved }) {
     <form onSubmit={save} noValidate className="card space-y-3 p-6">
       <p className="font-semibold text-ink-900">Payout UPI id</p>
       <Field id="upi" label="UPI id" placeholder="name@okaxis" value={upi} onChange={(e) => { setUpi(e.target.value); setSaved(false); }} error={error} />
+      {changing ? (
+        <Field id="upi-password" type="password" autoComplete="current-password" label="Current password" value={password}
+          onChange={(e) => setPassword(e.target.value)} hint="Needed to change where your commission is paid." />
+      ) : null}
       <button type="submit" className="btn-secondary">{saved ? 'Saved ✓' : 'Save'}</button>
     </form>
   );
