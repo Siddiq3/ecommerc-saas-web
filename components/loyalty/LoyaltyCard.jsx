@@ -1,15 +1,20 @@
 import Link from 'next/link';
 import { Logo } from '../Logo.jsx';
+import { dateIn, tr } from '../../lib/loyaltyText.js';
+import { LanguagePicker } from './LoyaltyClient.jsx';
 
 /** Punch cards on storeflick.in: the page frame, the card itself and the reward ticket. Server components, no state. */
 
-export function LoyaltyShell({ children }) {
+export function LoyaltyShell({ children, lang = 'en' }) {
   return (
-    <div className="min-h-dvh bg-canvas">
+    <div className="min-h-dvh bg-canvas" lang={lang}>
       <header className="border-b border-line bg-surface">
-        <div className="shell flex h-16 max-w-xl items-center justify-between">
-          <Link href="/cards" aria-label="My cards"><Logo /></Link>
-          <Link href="/cards" className="text-sm font-semibold text-ink-700 underline-offset-4 hover:underline">My cards</Link>
+        <div className="shell flex h-16 max-w-xl items-center justify-between gap-3">
+          <Link href="/cards" aria-label={tr(lang, 'My cards')}><Logo /></Link>
+          <div className="flex items-center gap-3">
+            <LanguagePicker lang={lang} />
+            <Link href="/cards" className="text-sm font-semibold text-ink-700 underline-offset-4 hover:underline">{tr(lang, 'My cards')}</Link>
+          </div>
         </div>
       </header>
       <main id="main" className="shell max-w-xl py-6">{children}</main>
@@ -19,8 +24,6 @@ export function LoyaltyShell({ children }) {
 
 const DAY = 86_400_000;
 const FALLBACK = '#e2511e';
-export const dateIn = (iso) =>
-  new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
 
 export function GiftIcon({ className = 'h-5 w-5' }) {
   return (
@@ -36,14 +39,14 @@ export function GiftIcon({ className = 'h-5 w-5' }) {
  * The card as the customer would hold it. A punch is a hole through the card; the last slot is the reward.
  * `fresh` plays the punch on the newest hole once. `count` 0 shows a blank card (the shop page).
  */
-export function PunchCard({ shop, terms, count, fresh = false, spent = false, footer }) {
+export function PunchCard({ shop, terms, count, fresh = false, spent = false, footer, lang = 'en' }) {
   const target = terms.target;
   const cols = target <= 5 ? target : target <= 8 ? 4 : 5;
   return (
     <article
       className={`punch-card rounded-[1.25rem] p-5 ${spent ? 'punch-card--spent' : ''}`}
       style={{ '--card': terms.colour ?? FALLBACK }}
-      aria-label={`${shop.name}: ${count} of ${target} punches`}
+      aria-label={tr(lang, '{shop}: {count} of {target} punches', { shop: shop.name, count, target })}
     >
       <header className="flex items-center gap-3">
         {shop.logoUrl ? <img src={shop.logoUrl} alt="" className="h-11 w-11 shrink-0 rounded-full bg-white object-cover ring-2 ring-white/30" /> : null}
@@ -70,7 +73,7 @@ export function PunchCard({ shop, terms, count, fresh = false, spent = false, fo
 
       <footer className="punch-rule mt-6 flex items-end justify-between gap-4 pt-4 text-sm">
         <p className="min-w-0">
-          <span className="block text-white/75">Reward</span>
+          <span className="block text-white/75">{tr(lang, 'Reward')}</span>
           <span className="block font-semibold text-white">{terms.rewardText}</span>
         </p>
         {footer ? <p className="shrink-0 text-right text-white/80">{footer}</p> : null}
@@ -80,21 +83,21 @@ export function PunchCard({ shop, terms, count, fresh = false, spent = false, fo
 }
 
 /** The reward, ready to hand over: what it is, the QR the staff scan, and the code if their camera fails. */
-function RewardTicket({ card, qrSvg }) {
+function RewardTicket({ card, qrSvg, lang }) {
   return (
     <section className="reward-ticket mt-5" aria-labelledby="reward-heading">
       <div className="reward-ticket__top px-6 pb-6 pt-6 text-center">
         <p className="flex items-center justify-center gap-2 text-sm font-semibold text-success">
-          <GiftIcon className="h-4 w-4" /> Reward ready
+          <GiftIcon className="h-4 w-4" /> {tr(lang, 'Reward ready')}
         </p>
         <h2 id="reward-heading" className="mt-2 text-balance font-display text-3xl font-bold leading-tight tracking-tight text-ink-900">
           {card.terms.rewardText}
         </h2>
-        <p className="mt-2 text-sm text-ink-600">Use by {dateIn(card.rewardExpiresAt)}</p>
+        <p className="mt-2 text-sm text-ink-600">{tr(lang, 'Use by {date}', { date: dateIn(card.rewardExpiresAt, lang) })}</p>
       </div>
       <div className="reward-ticket__bottom px-6 pb-6 pt-6 text-center">
         {qrSvg ? <div className="mx-auto w-52" dangerouslySetInnerHTML={{ __html: qrSvg }} /> : null}
-        <p className="mt-3 text-sm text-ink-600">Show this to the staff, or tell them the code</p>
+        <p className="mt-3 text-sm text-ink-600">{tr(lang, 'Show this to the staff, or tell them the code')}</p>
         <p className="mt-1 text-4xl font-bold tracking-[0.18em] text-ink-900 tabular-nums">{card.redeemCode}</p>
       </div>
     </section>
@@ -102,21 +105,21 @@ function RewardTicket({ card, qrSvg }) {
 }
 
 /** One card. `qrSvg` is only passed for a reward that is ready, and is SVG this server generated from the card's URL. */
-export function CardView({ card, shop, qrSvg, fresh = false }) {
+export function CardView({ card, shop, qrSvg, fresh = false, lang = 'en' }) {
   const { terms, count, status } = card;
   const left = terms.target - count;
   const expiringSoon = status === 'ACTIVE' && new Date(card.expiresAt).getTime() - Date.now() < 14 * DAY;
 
   const heading = {
-    ACTIVE: fresh ? 'Punch added' : `${left} more ${left === 1 ? 'punch' : 'punches'} to go`,
-    COMPLETED: fresh ? 'Card full!' : null,
-    REDEEMED: 'Reward used',
-    EXPIRED: 'This card has expired',
+    ACTIVE: fresh ? tr(lang, 'Punch added') : left === 1 ? tr(lang, '1 more punch to go') : tr(lang, '{n} more punches to go', { n: left }),
+    COMPLETED: fresh ? tr(lang, 'Card full!') : null,
+    REDEEMED: tr(lang, 'Reward used'),
+    EXPIRED: tr(lang, 'This card has expired'),
   }[status];
   const sub = status === 'ACTIVE' && fresh
-    ? `${count} of ${terms.target}. ${left} more for ${terms.rewardText}.`
-    : status === 'REDEEMED' ? `On ${dateIn(card.redeemedAt)}. Your next punch at this shop starts a new card.`
-      : status === 'EXPIRED' ? 'Your next punch at this shop starts a new card.' : null;
+    ? tr(lang, '{count} of {target}. {left} more for {reward}.', { count, target: terms.target, left, reward: terms.rewardText })
+    : status === 'REDEEMED' ? tr(lang, 'On {date}. Your next punch at this shop starts a new card.', { date: dateIn(card.redeemedAt, lang) })
+      : status === 'EXPIRED' ? tr(lang, 'Your next punch at this shop starts a new card.') : null;
 
   return (
     <>
@@ -134,28 +137,29 @@ export function CardView({ card, shop, qrSvg, fresh = false }) {
         terms={terms}
         count={count}
         fresh={fresh}
+        lang={lang}
         spent={status === 'REDEEMED' || status === 'EXPIRED'}
         footer={status === 'ACTIVE' ? (
-          <span className={expiringSoon ? 'font-semibold text-white' : undefined}>Valid till {dateIn(card.expiresAt)}</span>
+          <span className={expiringSoon ? 'font-semibold text-white' : undefined}>{tr(lang, 'Valid till {date}', { date: dateIn(card.expiresAt, lang) })}</span>
         ) : null}
       />
       {terms.ruleText ? <p className="mt-3 px-1 text-sm text-ink-600">{terms.ruleText}</p> : null}
-      {expiringSoon ? <p className="mt-2 px-1 text-sm font-semibold text-warning">This card runs out soon. Fill it by {dateIn(card.expiresAt)}.</p> : null}
+      {expiringSoon ? <p className="mt-2 px-1 text-sm font-semibold text-warning">{tr(lang, 'This card runs out soon. Fill it by {date}.', { date: dateIn(card.expiresAt, lang) })}</p> : null}
 
-      {status === 'COMPLETED' ? <RewardTicket card={card} qrSvg={qrSvg} /> : null}
+      {status === 'COMPLETED' ? <RewardTicket card={card} qrSvg={qrSvg} lang={lang} /> : null}
     </>
   );
 }
 
 /** A row on the My cards list: a small copy of the card, then the shop and where the card stands. */
-export function CardRow({ card }) {
+export function CardRow({ card, lang = 'en' }) {
   const { terms, status, count } = card;
   const spent = status === 'REDEEMED' || status === 'EXPIRED';
   const state = {
-    COMPLETED: <span className="font-semibold text-success">Reward ready</span>,
-    ACTIVE: <span className="text-ink-700">{terms.target - count} more to go</span>,
-    REDEEMED: <span className="text-ink-500">Reward used</span>,
-    EXPIRED: <span className="text-ink-500">Expired</span>,
+    COMPLETED: <span className="font-semibold text-success">{tr(lang, 'Reward ready')}</span>,
+    ACTIVE: <span className="text-ink-700">{tr(lang, '{n} more to go', { n: terms.target - count })}</span>,
+    REDEEMED: <span className="text-ink-500">{tr(lang, 'Reward used')}</span>,
+    EXPIRED: <span className="text-ink-500">{tr(lang, 'Expired')}</span>,
   }[status];
   return (
     <Link

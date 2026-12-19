@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { LANG_COOKIE, LANG_NAMES, LANGS, timeIn, tr } from '../../lib/loyaltyText.js';
 
 /** The interactive bits of the punch-card pages. They talk only to this site's /api/loyalty routes. */
 
@@ -21,41 +22,99 @@ const post = async (path, body, method = 'POST') => {
   return json.data;
 };
 
-const timeIn = (iso) =>
-  new Date(iso).toLocaleString('en-IN', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+/** English, Telugu or Hindi for the punch-card pages. Kept in a plain cookie the server reads on the next render. */
+export function LanguagePicker({ lang }) {
+  const router = useRouter();
+  const choose = (e) => {
+    document.cookie = `${LANG_COOKIE}=${e.target.value}; path=/; max-age=31536000; samesite=lax`;
+    router.refresh();
+  };
+  return (
+    <select value={lang} onChange={choose} aria-label={tr(lang, 'Language')} className="rounded-lg border border-line bg-surface px-2 py-1 text-sm text-ink-700">
+      {LANGS.map((code) => <option key={code} value={code}>{LANG_NAMES[code]}</option>)}
+    </select>
+  );
+}
 
 /**
  * Collects the punch as soon as the page opens. The punch is a POST from here rather than part of loading the page,
  * so a link preview or a prefetch never spends the code. A ref keeps React's development double-run from posting
  * twice.
  */
-export function PunchClaim({ token }) {
+export function PunchClaim({ token, lang = 'en' }) {
   const router = useRouter();
   const sent = useRef(false);
   const [error, setError] = useState(null);
+  // A new customer (or one from before names were asked) gets a form; the code stays unused until they send it.
+  const [asking, setAsking] = useState(false);
+  const [formError, setFormError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+
+  const claim = useCallback(async (details) => {
+    try {
+      const data = await post('/punch', { token, ...details });
+      router.replace(`/c/${data.cardId}?new=1`);
+    } catch (e) {
+      if (e.code === 'LOYALTY_DETAILS_REQUIRED') return setAsking(true);
+      if (e.code === 'VALIDATION_ERROR') return setFormError(tr(lang, e.details?.[0]?.message ?? e.message));
+      setAsking(false);
+      setError(e.code === 'LOYALTY_COOLDOWN' && e.details?.nextPunchAt
+        ? tr(lang, 'You already got a punch here recently. Your next one can be from {time}.', { time: timeIn(e.details.nextPunchAt, lang) })
+        : tr(lang, e.message));
+    }
+    return undefined;
+  }, [token, router, lang]);
 
   useEffect(() => {
     if (sent.current) return;
     sent.current = true;
-    post('/punch', { token })
-      .then((data) => router.replace(`/c/${data.cardId}?new=1`))
-      .catch((e) => setError(e.code === 'LOYALTY_COOLDOWN' && e.details?.nextPunchAt
-        ? `You already got a punch here recently. Your next one can be from ${timeIn(e.details.nextPunchAt)}.`
-        : e.message));
-  }, [token, router]);
+    claim({});
+  }, [claim]);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setFormError(null);
+    await claim({ name: name.trim(), phone: phone.trim() });
+    setBusy(false);
+  };
+
+  if (asking && !error) {
+    return (
+      <form onSubmit={submit}>
+        <p className="font-display text-2xl font-bold tracking-tight text-ink-900">{tr(lang, 'Get your punch card')}</p>
+        <p className="mt-2 text-ink-700">{tr(lang, 'Tell the shop who you are. You only do this once.')}</p>
+        <label className="mt-5 block text-sm font-semibold text-ink-900" htmlFor="punch-name">{tr(lang, 'Your name')}</label>
+        <input
+          id="punch-name" required autoComplete="name" minLength={2} maxLength={80}
+          className="field mt-1 w-full" value={name} onChange={(e) => setName(e.target.value)}
+        />
+        <label className="mt-4 block text-sm font-semibold text-ink-900" htmlFor="punch-phone">{tr(lang, 'Mobile number')}</label>
+        <input
+          id="punch-phone" required type="tel" autoComplete="tel-national" inputMode="numeric" maxLength={17} placeholder="98765 43210"
+          className="field mt-1 w-full" value={phone} onChange={(e) => setPhone(e.target.value)}
+        />
+        {formError ? <p className="mt-2 text-sm text-danger" role="alert">{formError}</p> : null}
+        <button type="submit" className="btn btn-primary mt-6 w-full" disabled={busy}>{busy ? tr(lang, 'Adding…') : tr(lang, 'Get my punch')}</button>
+        <p className="mt-3 text-xs text-ink-600">{tr(lang, 'The shop sees your name and number.')} <a href="/legal/privacy" className="underline">{tr(lang, 'Privacy')}</a></p>
+      </form>
+    );
+  }
 
   if (error) {
     return (
       <div>
-        <p className="font-display text-2xl font-bold tracking-tight text-ink-900">No punch this time</p>
+        <p className="font-display text-2xl font-bold tracking-tight text-ink-900">{tr(lang, 'No punch this time')}</p>
         <p className="mt-2 text-ink-700">{error}</p>
-        <a href="/cards" className="btn btn-secondary mt-6 inline-block">See my cards</a>
+        <a href="/cards" className="btn btn-secondary mt-6 inline-block">{tr(lang, 'See my cards')}</a>
       </div>
     );
   }
   return (
     <div role="status">
-      <p className="mb-5 font-display text-2xl font-bold tracking-tight text-ink-900">Adding your punch…</p>
+      <p className="mb-5 font-display text-2xl font-bold tracking-tight text-ink-900">{tr(lang, 'Adding your punch…')}</p>
       <div className="aspect-[1.6] animate-pulse rounded-[1.25rem] bg-tint-peach/60" aria-hidden="true" />
     </div>
   );
@@ -65,7 +124,7 @@ export function PunchClaim({ token }) {
  * Email + code. `mode` "save" puts this browser's cards on the email; "recover" brings the email's cards here.
  * The server does the same thing in both cases; only the words differ.
  */
-export function SaveCards({ mode = 'save', prominent = false }) {
+export function SaveCards({ mode = 'save', prominent = false, lang = 'en' }) {
   const router = useRouter();
   const [step, setStep] = useState('email');
   const [email, setEmail] = useState('');
@@ -80,7 +139,7 @@ export function SaveCards({ mode = 'save', prominent = false }) {
     try {
       await fn();
     } catch (e) {
-      setError(e.message);
+      setError(tr(lang, e.message));
     } finally {
       setBusy(false);
     }
@@ -104,20 +163,21 @@ export function SaveCards({ mode = 'save', prominent = false }) {
   };
 
   if (step === 'done') {
-    return <p className="rounded-2xl bg-tint-mint p-4 text-sm font-semibold text-ink-900">Saved. Your cards are safe with {email}.</p>;
+    return <p className="rounded-2xl bg-tint-mint p-4 text-sm font-semibold text-ink-900">{tr(lang, 'Saved. Your cards are safe with {email}.', { email })}</p>;
   }
   if (skipped) {
     return (
       <p className="rounded-2xl bg-tint-butter p-4 text-sm text-ink-900">
-        Without an email, clearing this browser or changing phones loses your card. You can save it any time from <a href="/cards" className="font-semibold underline">My cards</a>.
+        {tr(lang, 'Without an email, clearing this browser or changing phones loses your card. You can save it any time from')}{' '}
+        <a href="/cards" className="font-semibold underline">{tr(lang, 'My cards')}</a>.
       </p>
     );
   }
 
-  const title = mode === 'recover' ? 'Have cards on another phone?' : 'Save your card so you don’t lose it';
-  const hint = mode === 'recover'
+  const title = tr(lang, mode === 'recover' ? 'Have cards on another phone?' : 'Save your card so you don’t lose it');
+  const hint = tr(lang, mode === 'recover'
     ? 'Enter the email you saved them with and we’ll bring them here.'
-    : 'Enter your email. We’ll send a code. No password, no spam.';
+    : 'Enter your email. We’ll send a code. No password, no spam.');
 
   return (
     <section className={`rounded-2xl border p-5 ${prominent ? 'border-accent-200 bg-accent-50' : 'border-line bg-surface'}`}>
@@ -127,33 +187,33 @@ export function SaveCards({ mode = 'save', prominent = false }) {
         <form onSubmit={sendCode} className="mt-4 flex gap-2">
           <input
             type="email" required autoComplete="email" inputMode="email" placeholder="you@example.com"
-            className="field min-w-0 flex-1" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Email"
+            className="field min-w-0 flex-1" value={email} onChange={(e) => setEmail(e.target.value)} aria-label={tr(lang, 'Email')}
           />
-          <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Sending…' : 'Send code'}</button>
+          <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? tr(lang, 'Sending…') : tr(lang, 'Send code')}</button>
         </form>
       ) : (
         <form onSubmit={verify} className="mt-4 flex gap-2">
           <input
-            required inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} placeholder="6-digit code"
-            className="field min-w-0 flex-1 tracking-widest" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} aria-label="Code from the email"
+            required inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} placeholder={tr(lang, '6-digit code')}
+            className="field min-w-0 flex-1 tracking-widest" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} aria-label={tr(lang, 'Code from the email')}
           />
-          <button type="submit" className="btn btn-primary" disabled={busy || code.length !== 6}>{busy ? 'Checking…' : 'Verify'}</button>
+          <button type="submit" className="btn btn-primary" disabled={busy || code.length !== 6}>{busy ? tr(lang, 'Checking…') : tr(lang, 'Verify')}</button>
         </form>
       )}
-      {step === 'code' ? <p className="mt-2 text-xs text-ink-600">Sent to {email}. <button type="button" className="underline" onClick={() => setStep('email')}>Change</button></p> : null}
+      {step === 'code' ? <p className="mt-2 text-xs text-ink-600">{tr(lang, 'Sent to {email}.', { email })} <button type="button" className="underline" onClick={() => setStep('email')}>{tr(lang, 'Change')}</button></p> : null}
       {error ? <p className="mt-2 text-sm text-danger" role="alert">{error}</p> : null}
       {mode === 'save' && prominent && step === 'email' ? (
-        <button type="button" className="mt-3 text-sm text-ink-600 underline" onClick={() => setSkipped(true)}>Later</button>
+        <button type="button" className="mt-3 text-sm text-ink-600 underline" onClick={() => setSkipped(true)}>{tr(lang, 'Later')}</button>
       ) : null}
     </section>
   );
 }
 
-export function ForgetMe() {
+export function ForgetMe({ lang = 'en' }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const forget = async () => {
-    if (!window.confirm('Remove your email and forget this browser? Your cards will no longer show here.')) return;
+    if (!window.confirm(tr(lang, 'Remove your name, number and email, and forget this browser? Your cards will no longer show here.'))) return;
     setBusy(true);
     try {
       await post('/me', null, 'DELETE');
@@ -164,7 +224,7 @@ export function ForgetMe() {
   };
   return (
     <button type="button" onClick={forget} disabled={busy} className="text-sm text-ink-600 underline">
-      Delete my data
+      {tr(lang, 'Delete my data')}
     </button>
   );
 }

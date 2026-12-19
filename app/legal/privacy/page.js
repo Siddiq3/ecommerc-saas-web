@@ -25,7 +25,7 @@ export default function PrivacyPage() {
   const legal = legalDetails();
 
   return (
-    <LegalPage title="Privacy policy" updated="30 November 2026">
+    <LegalPage title="Privacy policy" updated="19 December 2026">
       <LegalSection title="Who we are">
         <p>
           {SITE.name} (&ldquo;we&rdquo;) is a service for shop owners (&ldquo;merchants&rdquo;): the {SITE.name} Android
@@ -106,6 +106,21 @@ export default function PrivacyPage() {
           To show merchants how their store is doing, the storefront counts visits, product views and searches.
           Visitors are counted by a one-way hash of their IP address and browser details, combined with a secret and
           the date, which cannot be turned back into either and changes every day. Merchants only see totals.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="Punch cards">
+        <p>
+          When a customer collects their first punch on a merchant&rsquo;s punch card at storeflick.in, we
+          ask for their name and mobile number. We do not verify the number. The merchant whose card it is sees that
+          name and number next to the card, along with how many punches it has and when they were given. Other
+          merchants do not see them.
+        </p>
+        <p>
+          The browser is remembered by a random code in a cookie, so the customer does not sign in. If they choose to
+          save their cards with an email address, we keep that email to bring the cards back on a new phone, and the
+          merchant sees it only in masked form. &ldquo;Delete my data&rdquo; on the My cards page removes the name,
+          mobile number and email from us and from the merchant&rsquo;s view, and forgets the browser.
         </p>
       </LegalSection>
 

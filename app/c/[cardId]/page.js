@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { BackendError } from '../../../lib/backend.js';
-import { cardId as cardIdSchema, loyaltyCall, redeemQrSvg } from '../../../lib/loyalty.js';
+import { cardId as cardIdSchema, loyaltyCall, readLang, redeemQrSvg } from '../../../lib/loyalty.js';
 import { CardView, LoyaltyShell } from '../../../components/loyalty/LoyaltyCard.jsx';
 import { SaveCards } from '../../../components/loyalty/LoyaltyClient.jsx';
 
@@ -22,11 +22,12 @@ export default async function CardPage({ params, searchParams }) {
   }
   const { card, emailSaved } = data;
   const qrSvg = card.status === 'COMPLETED' ? await redeemQrSvg(card.cardId) : null;
+  const lang = await readLang();
 
   return (
-    <LoyaltyShell>
-      <CardView card={card} shop={card.shop} qrSvg={qrSvg} fresh={Boolean(fresh)} />
-      {!emailSaved ? <div className="mt-5"><SaveCards mode="save" prominent={Boolean(fresh)} /></div> : null}
+    <LoyaltyShell lang={lang}>
+      <CardView card={card} shop={card.shop} qrSvg={qrSvg} fresh={Boolean(fresh)} lang={lang} />
+      {!emailSaved ? <div className="mt-5"><SaveCards mode="save" prominent={Boolean(fresh)} lang={lang} /></div> : null}
     </LoyaltyShell>
   );
 }
