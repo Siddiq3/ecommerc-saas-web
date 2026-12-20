@@ -209,6 +209,84 @@ export function SaveCards({ mode = 'save', prominent = false, lang = 'en' }) {
   );
 }
 
+const SPEECH_LOCALES = { en: 'en-IN', te: 'te-IN', hi: 'hi-IN' };
+
+/**
+ * "Review us on Google": the customer types or speaks what they liked, then copies it and opens the shop's Google
+ * review page to paste it and pick their stars (Google lets no site fill the review in). Speech uses the phone's own
+ * recogniser (Google on Android Chrome), so there is no server and no cost; where the browser has none, the mic
+ * simply does not show. Nothing here is tied to punches or rewards.
+ */
+export function ReviewHelper({ reviewUrl, lang = 'en' }) {
+  const [text, setText] = useState('');
+  const [listening, setListening] = useState(false);
+  const [canSpeak, setCanSpeak] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const recogniser = useRef(null);
+
+  useEffect(() => {
+    setCanSpeak(Boolean(window.SpeechRecognition || window.webkitSpeechRecognition));
+    return () => recogniser.current?.abort();
+  }, []);
+
+  const toggleMic = () => {
+    if (listening) { recogniser.current?.stop(); return; }
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const r = new Recognition();
+    r.lang = SPEECH_LOCALES[lang] ?? 'en-IN';
+    r.interimResults = false;
+    r.continuous = false;
+    r.onresult = (e) => {
+      const said = Array.from(e.results).map((res) => res[0].transcript).join(' ').trim();
+      if (said) setText((t) => (t ? `${t.trim()} ${said}` : said));
+    };
+    r.onend = () => setListening(false);
+    r.onerror = () => setListening(false);
+    recogniser.current = r;
+    setListening(true);
+    r.start();
+  };
+
+  const open = () => {
+    const review = text.trim();
+    if (review) {
+      // Not awaited: the window has to open inside the tap, or the browser blocks it.
+      window.navigator.clipboard?.writeText(review).then(() => setCopied(true), () => setCopied(false));
+    }
+    window.open(reviewUrl, '_blank', 'noopener,noreferrer');
+  };
+
+  return (
+    <section className="rounded-2xl border border-line bg-surface p-5">
+      <h2 className="font-semibold text-ink-900">{tr(lang, 'Liked your visit? Review us on Google')}</h2>
+      <p className="mt-1 text-sm text-ink-600">{tr(lang, 'Say or type what you liked. We copy it so you can paste it on Google.')}</p>
+      <div className="mt-4 flex items-start gap-2">
+        <textarea
+          rows={3} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)}
+          placeholder={tr(lang, 'The food was tasty and the staff were friendly…')}
+          aria-label={tr(lang, 'Your review')} className="field min-w-0 flex-1 resize-y"
+        />
+        {canSpeak ? (
+          <button
+            type="button" onClick={toggleMic} aria-pressed={listening}
+            aria-label={tr(lang, listening ? 'Stop listening' : 'Speak your review')}
+            className={`grid h-11 w-11 shrink-0 place-items-center rounded-full border ${listening ? 'animate-pulse border-accent-600 bg-accent-600 text-white' : 'border-line text-ink-700'}`}
+          >
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+              <rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
+            </svg>
+          </button>
+        ) : null}
+      </div>
+      {listening ? <p className="mt-2 text-sm text-ink-600" role="status">{tr(lang, 'Listening… speak now')}</p> : null}
+      <button type="button" onClick={open} className="btn btn-primary mt-4 w-full">
+        {tr(lang, text.trim() ? 'Copy and open Google' : 'Open Google reviews')}
+      </button>
+      {copied ? <p className="mt-2 text-sm text-ink-600" role="status">{tr(lang, 'Copied. On Google, pick your stars and paste it.')}</p> : null}
+    </section>
+  );
+}
+
 export function ForgetMe({ lang = 'en' }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);

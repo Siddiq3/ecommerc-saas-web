@@ -51,6 +51,12 @@ const nextConfig = {
         ],
       },
       {
+        // The punch card and shop pages may use the microphone, for the Google review box's speech button.
+        // Later rules win, so this overrides the site-wide microphone=() for these paths only.
+        source: '/:dir(c|l)/:id',
+        headers: [{ key: 'Permissions-Policy', value: 'geolocation=(), microphone=(self), camera=()' }],
+      },
+      {
         // The billing page carries account context; it must never be cached anywhere. Its
         // URL holds the one-time handoff code until the client clears it, so it also
         // sends no Referer at all.

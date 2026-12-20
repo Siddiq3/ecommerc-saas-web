@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { BackendError } from '../../../lib/backend.js';
 import { cardId as cardIdSchema, loyaltyCall, readLang, redeemQrSvg } from '../../../lib/loyalty.js';
 import { CardView, LoyaltyShell } from '../../../components/loyalty/LoyaltyCard.jsx';
-import { SaveCards } from '../../../components/loyalty/LoyaltyClient.jsx';
+import { ReviewHelper, SaveCards } from '../../../components/loyalty/LoyaltyClient.jsx';
 
 export const metadata = { title: 'Your card', robots: { index: false, follow: false }, referrer: 'no-referrer' };
 export const dynamic = 'force-dynamic';
@@ -20,7 +20,7 @@ export default async function CardPage({ params, searchParams }) {
     if (error instanceof BackendError && error.status === 404) notFound();
     throw error;
   }
-  const { card, emailSaved } = data;
+  const { card, emailSaved, reviewUrl } = data;
   const qrSvg = card.status === 'COMPLETED' ? await redeemQrSvg(card.cardId) : null;
   const lang = await readLang();
 
@@ -28,6 +28,7 @@ export default async function CardPage({ params, searchParams }) {
     <LoyaltyShell lang={lang}>
       <CardView card={card} shop={card.shop} qrSvg={qrSvg} fresh={Boolean(fresh)} lang={lang} />
       {!emailSaved ? <div className="mt-5"><SaveCards mode="save" prominent={Boolean(fresh)} lang={lang} /></div> : null}
+      {reviewUrl ? <div className="mt-5"><ReviewHelper reviewUrl={reviewUrl} lang={lang} /></div> : null}
     </LoyaltyShell>
   );
 }

@@ -4,6 +4,7 @@ import { BackendError } from '../../../lib/backend.js';
 import { loyaltyCall, readLang, shopSlug } from '../../../lib/loyalty.js';
 import { tr } from '../../../lib/loyaltyText.js';
 import { LoyaltyShell, PunchCard } from '../../../components/loyalty/LoyaltyCard.jsx';
+import { ReviewHelper } from '../../../components/loyalty/LoyaltyClient.jsx';
 
 export const metadata = { title: 'Punch card', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
@@ -20,7 +21,7 @@ export default async function ShopCardPage({ params }) {
     if (error instanceof BackendError && error.status === 404) notFound();
     throw error;
   }
-  const { shop, program, card } = data;
+  const { shop, program, card, reviewUrl } = data;
   const lang = await readLang();
   const cardLink = card ? ({
     COMPLETED: tr(lang, 'Your reward is ready'),
@@ -56,6 +57,7 @@ export default async function ShopCardPage({ params }) {
       {card && !['ACTIVE', 'COMPLETED'].includes(card.status) ? (
         <p className="mt-2 text-center text-sm text-ink-600">{tr(lang, 'Your next punch at this shop starts a new card.')}</p>
       ) : null}
+      {reviewUrl ? <div className="mt-6"><ReviewHelper reviewUrl={reviewUrl} lang={lang} /></div> : null}
     </LoyaltyShell>
   );
 }
