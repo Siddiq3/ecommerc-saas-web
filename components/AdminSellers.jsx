@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { TRIAL_EXTENSION_DAYS } from '@storeflick/validation';
 
 /** Seller tracking for the StoreFlick team: who signed up, trial/plan state, and call notes. */
 
@@ -129,7 +130,8 @@ export function AdminSellers({ signedIn: initiallySignedIn }) {
             <tr>{['Seller', 'Store', 'Plan', 'Activity', 'Follow-up', 'Contact'].map((h) => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}</tr>
           </thead>
           <tbody>
-            {shown.map((s) => <Row key={s.ownerId} s={s} onEdit={() => setEditing(s)} />)}
+            {shown.map((s) => <Row key={s.ownerId} s={s} onEdit={() => setEditing(s)}
+              onExtended={(trial) => setSellers((list) => list.map((x) => (x.ownerId === s.ownerId ? { ...x, ...trial } : x)))} />)}
             {!shown.length && <tr><td colSpan={6} className="px-4 py-10 text-center text-ink-500">Nobody matches this filter.</td></tr>}
           </tbody>
         </table>
@@ -143,7 +145,7 @@ export function AdminSellers({ signedIn: initiallySignedIn }) {
   );
 }
 
-function Row({ s, onEdit }) {
+function Row({ s, onEdit, onExtended }) {
   const [planLabel, planClass] = PLAN[s.planStatus] ?? [s.planStatus, 'bg-slate-100 text-slate-600'];
   const phone = digits(s.phone);
   const due = s.lead.followUpAt && s.lead.followUpAt <= localDate();
@@ -160,6 +162,8 @@ function Row({ s, onEdit }) {
         <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${planClass}`}>
           {s.planStatus === 'trial_active' ? `${planLabel} · ${s.trialDaysLeft}d left` : planLabel}
         </span>
+        {s.planStatus === 'trial_active' && <p className="mt-1 text-xs text-ink-500">Ends {short(s.trialEndsAt)}</p>}
+        {s.canExtendTrial && <ExtendTrial s={s} onExtended={onExtended} />}
       </td>
       <td className="px-4 py-3 text-ink-700">{s.products} products<br />{s.ordersThisMonth} orders this month</td>
       <td className="px-4 py-3">
@@ -178,6 +182,44 @@ function Row({ s, onEdit }) {
         ) : <span className="text-ink-500">No phone</span>}
       </td>
     </tr>
+  );
+}
+
+/** More free days for this one store. The API sends canExtendTrial only for a store that has never paid. */
+function ExtendTrial({ s, onExtended }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  const extend = async (days) => {
+    if (!window.confirm(`Give ${s.store.name} ${days} more free days?`)) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const { planStatus, trialEndsAt, trialDaysLeft } = await api(`/api/admin/stores/${s.store.businessId}/extend-trial`, {
+        method: 'POST',
+        body: JSON.stringify({ days }),
+      });
+      onExtended({ planStatus, trialEndsAt, trialDaysLeft });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mt-2">
+      <p className="text-xs text-ink-500">{busy ? 'Extending…' : 'Extend trial'}</p>
+      <div className="mt-1 flex gap-1.5">
+        {TRIAL_EXTENSION_DAYS.map((days) => (
+          <button key={days} type="button" disabled={busy} onClick={() => extend(days)} aria-label={`Extend trial of ${s.store.name} by ${days} days`}
+            className="min-h-9 whitespace-nowrap rounded-full border border-line bg-surface px-3 text-xs font-medium text-ink-700 disabled:opacity-50">
+            +{days}d
+          </button>
+        ))}
+      </div>
+      {error && <p role="alert" className="mt-1 max-w-48 text-xs text-danger">{error}</p>}
+    </div>
   );
 }
 
