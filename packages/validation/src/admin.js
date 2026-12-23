@@ -11,11 +11,11 @@ export const adminLeadSchema = z
   })
   .strict();
 
-/** Extra free days the admin can give one store in one go. */
-export const TRIAL_EXTENSION_DAYS = [3, 7, 15];
+/** The most extra free days the admin can give one store in one go: stops a typing slip like 700. */
+export const MAX_TRIAL_EXTENSION_DAYS = 90;
 
 export const adminExtendTrialSchema = z
   .object({
-    days: z.number().refine((d) => TRIAL_EXTENSION_DAYS.includes(d), 'Choose 3, 7 or 15 days'),
+    days: z.number().int('Use whole days').min(1, 'Enter at least 1 day').max(MAX_TRIAL_EXTENSION_DAYS, `Enter ${MAX_TRIAL_EXTENSION_DAYS} days or fewer`),
   })
   .strict();

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { TRIAL_EXTENSION_DAYS } from '@storeflick/validation';
+import { MAX_TRIAL_EXTENSION_DAYS } from '@storeflick/validation';
 
 /** Seller tracking for the StoreFlick team: who signed up, trial/plan state, and call notes. */
 
@@ -187,11 +187,18 @@ function Row({ s, onEdit, onExtended }) {
 
 /** More free days for this one store. The API sends canExtendTrial only for a store that has never paid. */
 function ExtendTrial({ s, onExtended }) {
+  const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
-  const extend = async (days) => {
-    if (!window.confirm(`Give ${s.store.name} ${days} more free days?`)) return;
+  const extend = async (e) => {
+    e.preventDefault();
+    const days = Number(input);
+    if (!Number.isInteger(days) || days < 1 || days > MAX_TRIAL_EXTENSION_DAYS) {
+      setError(`Enter a number from 1 to ${MAX_TRIAL_EXTENSION_DAYS}.`);
+      return;
+    }
+    if (!window.confirm(`Give ${s.store.name} ${days} more free ${days === 1 ? 'day' : 'days'}?`)) return;
     setBusy(true);
     setError(null);
     try {
@@ -200,6 +207,7 @@ function ExtendTrial({ s, onExtended }) {
         body: JSON.stringify({ days }),
       });
       onExtended({ planStatus, trialEndsAt, trialDaysLeft });
+      setInput('');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -208,18 +216,19 @@ function ExtendTrial({ s, onExtended }) {
   };
 
   return (
-    <div className="mt-2">
-      <p className="text-xs text-ink-500">{busy ? 'Extending…' : 'Extend trial'}</p>
-      <div className="mt-1 flex gap-1.5">
-        {TRIAL_EXTENSION_DAYS.map((days) => (
-          <button key={days} type="button" disabled={busy} onClick={() => extend(days)} aria-label={`Extend trial of ${s.store.name} by ${days} days`}
-            className="min-h-9 whitespace-nowrap rounded-full border border-line bg-surface px-3 text-xs font-medium text-ink-700 disabled:opacity-50">
-            +{days}d
-          </button>
-        ))}
+    <form onSubmit={extend} noValidate className="mt-2">
+      <label className="block text-xs text-ink-500" htmlFor={`extend-${s.store.businessId}`}>Extend trial by (days)</label>
+      <div className="mt-1 flex items-center gap-1.5">
+        {/* 16px text: iPhones zoom the page into any smaller input. */}
+        <input id={`extend-${s.store.businessId}`} type="number" inputMode="numeric" min="1" max={MAX_TRIAL_EXTENSION_DAYS} step="1" placeholder="Days"
+          value={input} onChange={(e) => { setInput(e.target.value); setError(null); }} disabled={busy}
+          className="h-10 w-20 rounded-lg border border-line bg-surface px-3 text-base text-ink-900" />
+        <button type="submit" disabled={busy || !input} className="h-10 whitespace-nowrap rounded-full border border-line bg-surface px-3 text-xs font-medium text-ink-700 disabled:opacity-50">
+          {busy ? 'Adding…' : 'Add days'}
+        </button>
       </div>
       {error && <p role="alert" className="mt-1 max-w-48 text-xs text-danger">{error}</p>}
-    </div>
+    </form>
   );
 }
 
