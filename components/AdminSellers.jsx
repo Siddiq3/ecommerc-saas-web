@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { MAX_TRIAL_EXTENSION_DAYS } from '@storeflick/validation';
 
 /** Seller tracking for the StoreFlick team: who signed up, trial/plan state, and call notes. */
@@ -127,7 +127,7 @@ export function AdminSellers({ signedIn: initiallySignedIn }) {
       <div className="card overflow-x-auto">
         <table className="w-full min-w-[900px] text-left text-sm">
           <thead className="border-b border-line text-ink-500">
-            <tr>{['Seller', 'Store', 'Plan', 'Activity', 'Follow-up', 'Contact'].map((h) => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}</tr>
+            <tr>{['Seller', 'Store', 'Plan', 'Activity', 'Follow-up', 'Contact'].map((h) => <th key={h} className={`px-4 py-3 font-medium ${h === 'Plan' ? 'hidden md:table-cell' : ''}`}>{h}</th>)}</tr>
           </thead>
           <tbody>
             {shown.map((s) => <Row key={s.ownerId} s={s} onEdit={() => setEditing(s)}
@@ -145,8 +145,21 @@ export function AdminSellers({ signedIn: initiallySignedIn }) {
   );
 }
 
-function Row({ s, onEdit, onExtended }) {
+/** Plan status, trial end date and the box to extend it. */
+function Plan({ s, onExtended }) {
   const [planLabel, planClass] = PLAN[s.planStatus] ?? [s.planStatus, 'bg-slate-100 text-slate-600'];
+  return (
+    <>
+      <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${planClass}`}>
+        {s.planStatus === 'trial_active' ? `${planLabel} · ${s.trialDaysLeft}d left` : planLabel}
+      </span>
+      {s.planStatus === 'trial_active' && <p className="mt-1 text-xs text-ink-500">Ends {short(s.trialEndsAt)}</p>}
+      {s.canExtendTrial && <ExtendTrial s={s} onExtended={onExtended} />}
+    </>
+  );
+}
+
+function Row({ s, onEdit, onExtended }) {
   const phone = digits(s.phone);
   const due = s.lead.followUpAt && s.lead.followUpAt <= localDate();
   const hello = encodeURIComponent(`Hi ${s.name ?? ''}, this is the StoreFlick team. How is ${s.store?.name ?? 'your store'} going?`);
@@ -156,14 +169,12 @@ function Row({ s, onEdit, onExtended }) {
         <p className="font-medium text-ink-900">{s.name || '—'}</p>
         <p className="text-ink-500">{s.email}</p>
         <p className="text-ink-500">Joined {short(s.signedUpAt)}{s.marketingOptIn ? '' : ' · no marketing opt-in'}</p>
+        {/* On a phone the Plan column would be off-screen to the right, so it sits here instead. */}
+        <div className="mt-3 md:hidden"><Plan s={s} onExtended={onExtended} /></div>
       </td>
       <td className="px-4 py-3">{s.store ? <><p className="text-ink-900">{s.store.name}</p><p className="text-ink-500">/{s.store.slug}</p></> : <span className="text-ink-500">No store yet</span>}</td>
-      <td className="px-4 py-3">
-        <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${planClass}`}>
-          {s.planStatus === 'trial_active' ? `${planLabel} · ${s.trialDaysLeft}d left` : planLabel}
-        </span>
-        {s.planStatus === 'trial_active' && <p className="mt-1 text-xs text-ink-500">Ends {short(s.trialEndsAt)}</p>}
-        {s.canExtendTrial && <ExtendTrial s={s} onExtended={onExtended} />}
+      <td className="hidden px-4 py-3 md:table-cell">
+        <Plan s={s} onExtended={onExtended} />
       </td>
       <td className="px-4 py-3 text-ink-700">{s.products} products<br />{s.ordersThisMonth} orders this month</td>
       <td className="px-4 py-3">
@@ -187,6 +198,7 @@ function Row({ s, onEdit, onExtended }) {
 
 /** More free days for this one store. The API sends canExtendTrial only for a store that has never paid. */
 function ExtendTrial({ s, onExtended }) {
+  const inputId = useId();
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -217,10 +229,10 @@ function ExtendTrial({ s, onExtended }) {
 
   return (
     <form onSubmit={extend} noValidate className="mt-2">
-      <label className="block text-xs text-ink-500" htmlFor={`extend-${s.store.businessId}`}>Extend trial by (days)</label>
+      <label className="block text-xs text-ink-500" htmlFor={inputId}>Extend trial by (days)</label>
       <div className="mt-1 flex items-center gap-1.5">
         {/* 16px text: iPhones zoom the page into any smaller input. */}
-        <input id={`extend-${s.store.businessId}`} type="number" inputMode="numeric" min="1" max={MAX_TRIAL_EXTENSION_DAYS} step="1" placeholder="Days"
+        <input id={inputId} type="number" inputMode="numeric" min="1" max={MAX_TRIAL_EXTENSION_DAYS} step="1" placeholder="Days"
           value={input} onChange={(e) => { setInput(e.target.value); setError(null); }} disabled={busy}
           className="h-10 w-20 rounded-lg border border-line bg-surface px-3 text-base text-ink-900" />
         <button type="submit" disabled={busy || !input} className="h-10 whitespace-nowrap rounded-full border border-line bg-surface px-3 text-xs font-medium text-ink-700 disabled:opacity-50">
